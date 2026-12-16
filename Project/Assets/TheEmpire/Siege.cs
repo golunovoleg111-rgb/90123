@@ -3,7 +3,7 @@ using static TheEmpire.District;
 namespace TheEmpire {
 public sealed partial class Road {
  [System.Serializable] class CampData{public Rhythm rhythm=new Rhythm(); public Wild wild=new Wild();public Survivor visitor;
-  public int built,plan,signal,weather,history;
+  public int built,plan,signal,weather;
   public float work,meal,collect,radio,end,check=360;
  }
  CampData settlement=new CampData();
@@ -102,17 +102,29 @@ public sealed partial class Road {
    if(!z.raid&&best>range*range){
     if(clock>=z.next){z.next=clock+9;int p=z.cell+(rng.Next(2)==0?1:-1);if(!world.wall[p]&&!Occupied(Pos(p),1))z.pos=Pos(p);}continue;
    }
-   bool clear=best<441&&world.Clear(z.cell,near.cell);
-   bool close=best<1.92f&&clear;
+   Unit seen=null;float nearest=442;
+   if(best<=441)foreach(var u in team)if(!u.dead){
+    float d=(u.pos-z.pos).sqrMagnitude;
+    if(d>=nearest||d>441)continue;
+    if(Trace.Notices(d,world.Clear(z.cell,u.cell),u.quiet,u.Moving,u.s.flaw=="Тяжёлый шаг",daylight,Current==6?1f:Current==1?.5f:0)){
+     nearest=d;seen=u;
+    }
+   }
+   bool close=seen!=null&&nearest<1.92f;
+   if(close)near=seen;
    bool campHit=z.raid&&!close&&(home-z.pos).sqrMagnitude<8;
    if(close||campHit)z.Stop();
    else if(clock>=z.next){
     z.next=clock+.67f+(float)rng.NextDouble()*.4f;
-    float detect=near.quiet?4+daylight*2:near.Moving?(near.s.flaw=="Тяжёлый шаг"?19:14)+(1-daylight)*2:6+daylight*4;
-    if(noiseTime>clock&&(noise-z.pos).sqrMagnitude<1296&&!z.raid)Order(z,Cell(noise),null);
-    else if(best<detect*detect&&clear)Travel(z,near.pos,null);
-    else if(z.raid)Travel(z,home,null);
-    else if(!z.Moving&&z.migration>0){if(!world.wall[z.migration])Order(z,z.migration,null);z.migration=0;}
+    int heard=noiseTime>clock&&(noise-z.pos).sqrMagnitude<1296?Cell(noise):-1;
+    var state=z.trace.Decide(clock,z.cell,seen!=null?seen.cell:-1,heard,z.raid,z.migration>0);
+    if(state==Pursuit.Follow)Travel(z,seen.pos,null);
+    else if(state==Pursuit.Search||state==Pursuit.Investigate){
+     if(!z.Moving||Cell(z.dest)!=z.trace.last)Order(z,z.trace.last,null);
+    }
+    else if(state==Pursuit.Camp)Travel(z,home,null);
+    else if(state==Pursuit.Migrate){if(!world.wall[z.migration])Order(z,z.migration,null);z.migration=0;}
+    else if(z.trace.last>0&&z.Moving&&Cell(z.dest)==z.trace.last)z.Stop();
     else if(!z.Moving&&rng.Next(5)==0){int p=z.cell+(rng.Next(2)==0?1:-1)*W;if(!world.wall[p])Order(z,p,null);}
    }
    Move(z,.93f+.21f*diff);Trample(z.cell);

@@ -5,7 +5,7 @@ public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve
 [System.Serializable] public class Heart {
  public int choice,listener;public bool resolved;public float walked,disclosed;
  public int duty,shifts,confidant=-1,goal,stage;
- public float contact,privateAfter,lonely,rested;
+ public float offerAfter;public float contact,privateAfter,lonely,rested;
  public int[] promise=new int[5];
  public int id,partner=-1,practice,lessons,lastTopic=-1,lastJob=-1,watchCount;
  public float hunger,thirst,tired,stress,until,next,lastMeal,shockEnd,griefEnd,alert,seat,started,replyAt;

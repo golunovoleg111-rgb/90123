@@ -15,7 +15,7 @@ public sealed partial class Road:MonoBehaviour {
  Survivor[] roster=new Survivor[5];
  List<string> journal=new List<string>();
  class Unit {
-  public Heart mind=new Heart();
+  public Trace trace=new Trace();public Heart mind=new Heart();
   public Survivor s;public Transform root;public Transform[] limbs=new Transform[4];
   public Vector3 dest;public Unit foe;public int kills,stance,hp=3;
   public float track,stuck,wind,energy=100,hitUntil,stun,expire;public bool raid;public int migration;

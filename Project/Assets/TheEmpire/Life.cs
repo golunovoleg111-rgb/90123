@@ -144,7 +144,22 @@ public sealed partial class Road {
    line=m.lastTopic<0?m.souvenir:"";m.lastTopic=0;
    m.answer=new[]{"И часто ты это вспоминаешь?","Вот бы увидеть это своими глазами.","Спасибо, что рассказываешь.","Давай запишем, пока помним."}[dice.Next(4)];
   }
-  Fresh(m,ref line);
+  if(role==K.Talk&&line==""&&dice.Next(3)==0){
+   if(Remembrance.Pick(m,a.s,daylight<.3f,recent,dice,out var memory,out var response)){line=memory;m.answer=response;}
+  }
+  if(role==K.Talk&&(line==""||m.trust[n.id]>=-6&&(m.subject==""||m.shared)))Fresh(m,ref line);
+  else{
+   if(recent.Contains(line)){
+    if(role==K.Reassure){
+     string[] support={"Не обязательно говорить. Я побуду здесь.","Если захочешь выговориться, я рядом.","Тебе бы немного передохнуть.","Давай немного помолчим вместе.","Не надо держаться ради нас."};
+     string[] answers={"Спасибо. Мне сейчас трудно подобрать слова.","Пока не могу. Но ты останься.","Мне бы просто закрыть глаза.","Только давай рядом.","Я уже и не знаю, как иначе."};
+     int i=System.Array.FindIndex(support,t=>!recent.Contains(t));
+     if(i>=0){line=support[i];m.answer=answers[i];}
+     else{m.replyAt=0;return;}
+    }else{m.replyAt=0;return;}
+   }
+   recent.Add(line);recent.Add(m.answer);if(recent.Count>260)recent.RemoveRange(0,2);
+  }
   Say(a,line);
  }
  void Finish(Unit a){
@@ -178,7 +193,7 @@ public sealed partial class Road {
    string result="";
    if(m.thirst>=58&&water>0){water--;m.thirst=Heart.Limit(m.thirst-55);result="Вода";}
    if(m.hunger>=60&&food>0){food--;m.hunger=Heart.Limit(m.hunger-54);result+=(result==""?"":" и ")+"паёк";}
-   if(result!=""){m.Log(result+" из общих запасов.");a.s.spirit=Heart.Cap(a.s.spirit+1);}
+   if(result!=""){m.Log(result+" из рюкзака.");a.s.spirit=Heart.Cap(a.s.spirit+1);}
   }
   m.Cancel(clock);m.next=clock+1+dice.Next(4);
  }
@@ -187,7 +202,7 @@ public sealed partial class Road {
   if((m.thirst>=58&&water>0)||(m.hunger>=60&&food>0)){m.Begin(K.Meal,clock,4);return;}
   if(!m.voluntary)return;
   if(m.griefEnd>clock&&!m.remembered&&m.duty!=1){m.Begin(K.Grieve,clock,8);return;}
-  if(Shift(a))return;
+  if(Shift(a)||OfferSupplies(a))return;
   if(AtCamp(a)&&!siege&&m.roamAfter<clock&&clock>14&&a.stance==0&&!a.quiet){
    m.roamAfter=clock+27+dice.Next(32);
    if(a.s.job=="Механик"&&integrity<45+level*20&&timber>0||dice.Next(3)==0){
@@ -197,19 +212,16 @@ public sealed partial class Road {
     }
    }
   }
-  if(m.tired>=55||m.id==0&&count==1&&clock<4){m.Begin(K.Rest,clock,9+dice.Next(6));return;}
-  if(m.griefEnd>clock&&!m.remembered){m.Begin(K.Grieve,clock,8);return;}
-  if(AtCamp(a)&&a.s.job=="Механик"&&integrity<45+20*level&&timber>0){m.Begin(K.Repair,clock,8);Face(a,home);return;}
+  Unit mate=null;float best=-999;
   if(clock>=chatAfter&&clock>=beat.block&&!a.quiet&&!team.Exists(u=>!u.dead&&u.target!=null)){
-   Unit mate=null;float best=-999;
-   foreach(var b in team)if(Near(a,b,5)&&b.mind.task==K.Free&&!(b.mind.duty==1&&settlement.plan>0)&&!b.quiet&&!Risk(b)&&b.mind.voluntary){
+   foreach(var b in team)if(Near(a,b,5)&&b.mind.task==K.Free&&b.s.profile.tree<0&&!(b.mind.duty==1&&settlement.plan>0)&&!b.quiet&&!Risk(b)&&b.mind.voluntary){
     float score=dice.Next(15)+b.mind.stress*.24f+m.trust[b.mind.id]*.12f-(b.pos-a.pos).magnitude;
     if(score>best){best=score;mate=b;}
    }
-   if(mate!=null){Paired(a,mate);return;}
   }
-  K k=m.lastJob==(int)K.Watch?K.Pack:m.lastJob==(int)K.Pack?K.Rest:K.Watch;
-  if(AtCamp(a)&&!team.Exists(b=>!b.dead&&b.mind.task==K.Watch&&AtCamp(b)))k=K.Watch;
+  K k=Instinct.Idle(m,a.s.profile,daylight<.4f,AtCamp(a),team.Exists(b=>!b.dead&&b.mind.task==K.Watch&&AtCamp(b)),integrity<45+20*level&&timber>0,mate!=null);
+  if(k==K.Talk){Paired(a,mate);return;}
+  if(k==K.Repair)Face(a,home);
   m.Begin(k,clock,6+dice.Next(6));
  }
  void LivingWorld(){

@@ -9,7 +9,7 @@ public sealed partial class Road {
   public int kills,stance,hp,step,injury,xp;
   public float track,stuck,wind,energy,hitUntil,stun,expire,phase,next,attack,care;
   public bool raid,dead,quiet;public int migration;
-  public bool enemy; public Survivor identity;public Heart mind;
+  public Trace trace;public bool enemy; public Survivor identity;public Heart mind;
   public int foe,site;public Quaternion rotation;public Point[] path;
  }
  [System.Serializable] class Pending { public int kind,id; public float due; }
@@ -40,7 +40,7 @@ public sealed partial class Road {
    r.used=new List<int>(teller.used).ToArray();
    r.people=crowd.ConvertAll(a=>{
     var d=new PersonData();d.pos=a.pos;d.dest=a.dest;d.kills=a.kills;d.stance=a.stance;d.hp=a.hp;d.step=a.step;d.injury=a.injury;d.xp=a.xp;d.track=a.track;d.stuck=a.stuck;d.wind=a.wind;d.energy=a.energy;d.hitUntil=a.hitUntil;d.stun=a.stun;d.expire=a.expire;d.phase=a.phase;d.next=a.next;d.attack=a.attack;d.care=a.care;d.raid=a.raid;d.dead=a.dead;d.quiet=a.quiet;
-    d.migration=a.migration;d.enemy=a.s==null;d.identity=a.s;d.mind=a.mind;d.path=a.path.ToArray();
+    d.trace=a.trace;d.migration=a.migration;d.enemy=a.s==null;d.identity=a.s;d.mind=a.mind;d.path=a.path.ToArray();
     d.foe=crowd.IndexOf(a.foe);d.site=world.sites.IndexOf(a.target);d.rotation=a.root.rotation;return d;
    }).ToArray();
    r.pending=later.ConvertAll(e=>new Pending{kind=e.kind,id=team.IndexOf(e.who),due=e.due}).ToArray();
@@ -91,7 +91,7 @@ public sealed partial class Road {
    world.fog=fog;for(int j=0;j<r.done.Length;j++)world.sites[j].done=r.done[j];
    for(level=1;level<=r.level;level++)BuildHome();level=r.level;Rebuild();
    foreach(var d in r.people){
-    var a=Spawn(Cell(d.pos),d.enemy?null:d.identity);a.migration=d.migration;a.pos=d.pos;a.dest=d.dest;a.kills=d.kills;a.stance=d.stance;a.hp=d.hp;a.step=d.step;a.injury=d.injury;a.xp=d.xp;a.track=d.track;a.stuck=d.stuck;a.wind=d.wind;a.energy=d.energy;a.hitUntil=d.hitUntil;a.stun=d.stun;a.expire=d.expire;a.phase=d.phase;a.next=d.next;a.attack=d.attack;a.care=d.care;a.raid=d.raid;a.dead=d.dead;a.quiet=d.quiet;
+    var a=Spawn(Cell(d.pos),d.enemy?null:d.identity);a.trace=d.trace??new Trace();a.migration=d.migration;a.pos=d.pos;a.dest=d.dest;a.kills=d.kills;a.stance=d.stance;a.hp=d.hp;a.step=d.step;a.injury=d.injury;a.xp=d.xp;a.track=d.track;a.stuck=d.stuck;a.wind=d.wind;a.energy=d.energy;a.hitUntil=d.hitUntil;a.stun=d.stun;a.expire=d.expire;a.phase=d.phase;a.next=d.next;a.attack=d.attack;a.care=d.care;a.raid=d.raid;a.dead=d.dead;a.quiet=d.quiet;
     a.root.SetPositionAndRotation(a.pos,d.rotation);a.mind=d.mind;a.path.AddRange(d.path);
     if(d.site>=0)a.target=world.sites[d.site];
     if(a.dead&&a.s!=null)a.root.gameObject.SetActive(false);
