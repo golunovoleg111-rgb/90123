@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 namespace TheEmpire {
 public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve,Meal,Reassure,Build,Cook,Filter,Radio,Nurse}
-[System.Serializable] public class Heart {
+[System.Serializable] public partial class Heart {
  public int choice,listener;public bool resolved;public float walked,disclosed;
  public int duty,shifts,confidant=-1,goal,stage;
  public float offerAfter;public float contact,privateAfter,lonely,rested;
@@ -39,15 +39,15 @@ public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve
  }
  public float Pace=>1-(tired>=70?.18f:0)-(thirst>=80?.13f:0)-(hunger>=85?.09f:0);
  public void Begin(TaskKind job,float time,float duration,int buddy=-1){
-  task=job;started=time;until=time+duration;partner=buddy;lastJob=(int)job;replyAt=0;
+  disclosing=repairTalk=thankTalk=false;task=job;started=time;until=time+duration;partner=buddy;lastJob=(int)job;replyAt=0;
  }
  public void Cancel(float time){
-  task=TaskKind.Free;partner=-1;next=time+2.5f;replyAt=0;until=0;speechEnd=0;
+  disclosing=repairTalk=thankTalk=false;task=TaskKind.Free;partner=-1;next=time+2.5f;replyAt=0;until=0;speechEnd=0;
  }
  public void Say(string s,float now){speech=s;speechEnd=now+3.8f;}
  public void Teach(Heart pupil,Survivor student){
   Bond(pupil.id,2);pupil.Bond(id,4);pupil.lessons++;
-  if(pupil.lessons%2==0){student.skill=Math.Min(8,student.skill+1);pupil.Log("Профессиональный навык • "+student.skill);}
+  if(pupil.lessons%2==0){student.skill=Math.Min(8,student.skill+1);student.profile.skills[student.profile.background]=student.skill;pupil.Log("Профессиональный навык • "+student.skill);}
  }
  public static string Keepsake(string past){
   if(past.Contains("звонок"))return "Иногда набираю мамин номер. Просто чтобы услышать гудок.";

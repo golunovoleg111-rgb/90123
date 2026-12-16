@@ -59,7 +59,7 @@ public sealed partial class Road:MonoBehaviour {
   var a=new Unit{s=s,pos=Pos(p)};int k=s==null?rng.Next(6,9):s.coat;a.root=Draw(bodies[k],scene,Pos(p));
   for(int j=0;j<4;j++)a.limbs[j]=Draw(j<2?leg:limbs[k],a.root,new Vector3((j%2==0?1:-1)*(j<2?.107f:.246f),j<2?.88f:1.415f,0));
   if(s!=null){a.root.GetComponent<MeshRenderer>().enabled=false;foreach(var o in a.limbs)o.gameObject.SetActive(false);Dress(a);}
-  if(s==null){a.root.gameObject.SetActive(false);mob.Add(a);}else team.Add(a);
+  if(s==null){a.trace.profile=(int)(((long)p*31+mob.Count*17+(uint)seed)%3);a.root.gameObject.SetActive(false);mob.Add(a);}else team.Add(a);
   crowd.Add(a);return a;
  }
  void Begin(){

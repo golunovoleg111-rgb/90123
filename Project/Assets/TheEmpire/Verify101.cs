@@ -19,13 +19,15 @@ public sealed partial class Road {
    Survivor Newcomer(){var s=Survivor.Roll(dice);s.profile.Set(s,dice);return s;}
    Must(Welcome(Newcomer())&&Welcome(Newcomer()),"recruit");
    Must(!Welcome(Newcomer()),"full roster");
-   team[0].mind.trust[3]=90;team[0].mind.promise[3]=60;
+   team[0].mind.With(3).broken=2;team[0].mind.trust[3]=90;team[0].mind.promise[3]=60;
    Depart(team[3],true);
-   Must(Welcome(Newcomer())&&team[0].mind.trust[3]==0&&team[0].mind.promise[3]==0,"no inherited trust");
+   Must(Welcome(Newcomer())&&team[0].mind.With(3).broken==0&&team[0].mind.trust[3]==0&&team[0].mind.promise[3]==0,"no inherited trust");
    Must(crowd[3]==team[3]&&crowd[5].s==null&&Living()==5,"entity order");
    beat.Start(1,clock,0,dice);string name=team[3].s.name;float delay=beat.thought;
+   team[0].mind.With(2).kept=7;mob[0].trace.profile=2;mob[0].trace.Remember(42,0);
    Must(WriteRun(1),"save");med=0;beat.thought=0;page=3;LoadRun(1);
    Must(page==2&&count==5&&team[3].s.name==name&&med==9&&beat.thought==delay&&level==1,"restore");
+   Must(team[0].mind.With(2).kept==7&&mob[0].trace.expires==14&&mob[0].trace.last==42,"social and pursuit memory");
    focus=active.pos+new Vector3(100,0,100);zoom=100;View();
    Must(Vector3.Distance(cam.transform.position,active.pos)<=15.001f,"camera");
    while(Living()>1){Depart(active,true);Must(page==2,"survivors continue");}

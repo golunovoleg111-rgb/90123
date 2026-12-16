@@ -86,7 +86,7 @@ public sealed partial class Road {
      foreach(var u in crowd){
       if(u.foe==old)u.foe=null;
       if(u.s==null)continue;
-      var m=u.mind;m.trust[slot]=m.promise[slot]=0;
+      var m=u.mind;m.Forget(slot);
       if(m.confidant==slot)m.confidant=-1;
       if(m.partner==slot)BreakOff(u);
       if(m.listener==slot&&m.choice!=0&&!m.resolved){m.choice=0;m.Log("Разговор с "+First(old)+" остался в прошлом.");}

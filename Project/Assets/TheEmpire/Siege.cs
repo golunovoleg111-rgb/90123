@@ -111,23 +111,27 @@ public sealed partial class Road {
     }
    }
    bool close=seen!=null&&nearest<1.92f;
-   if(close)near=seen;
+   if(close){near=seen;z.trace.Remember(seen.cell,clock);}
    bool campHit=z.raid&&!close&&(home-z.pos).sqrMagnitude<8;
    if(close||campHit)z.Stop();
    else if(clock>=z.next){
     z.next=clock+.67f+(float)rng.NextDouble()*.4f;
-    int heard=noiseTime>clock&&(noise-z.pos).sqrMagnitude<1296?Cell(noise):-1;
-    var state=z.trace.Decide(clock,z.cell,seen!=null?seen.cell:-1,heard,z.raid,z.migration>0);
+    float hearing=z.trace.SoundRadius(Current==6?1f:Current==1?.5f:0);
+    int heard=noiseTime>clock&&(noise-z.pos).sqrMagnitude<hearing*hearing?Cell(noise):-1;
+    Pursuit before=z.trace.action;var state=z.trace.Decide(clock,z.cell,seen!=null?seen.cell:-1,heard,z.raid,z.migration>0);
     if(state==Pursuit.Follow)Travel(z,seen.pos,null);
     else if(state==Pursuit.Search||state==Pursuit.Investigate){
-     if(!z.Moving||Cell(z.dest)!=z.trace.last)Order(z,z.trace.last,null);
+     if(z.trace.checking&&z.trace.probe==0)z.trace.probe=z.trace.Inspect(world,z.cell,z.cell+seed);
+     int goal=z.trace.checking?z.trace.probe:z.trace.last;
+     if(goal>0&&goal<N&&goal!=z.cell&&(!z.Moving||Cell(z.dest)!=goal))Order(z,goal,null);
+     else if(goal<=0||goal==z.cell)z.Stop();
     }
     else if(state==Pursuit.Camp)Travel(z,home,null);
     else if(state==Pursuit.Migrate){if(!world.wall[z.migration])Order(z,z.migration,null);z.migration=0;}
-    else if(z.trace.last>0&&z.Moving&&Cell(z.dest)==z.trace.last)z.Stop();
+    else if(before==Pursuit.Search||before==Pursuit.Investigate||before==Pursuit.Follow)z.Stop();
     else if(!z.Moving&&rng.Next(5)==0){int p=z.cell+(rng.Next(2)==0?1:-1)*W;if(!world.wall[p])Order(z,p,null);}
    }
-   Move(z,.93f+.21f*diff);Trample(z.cell);
+   Move(z,(.93f+.21f*diff)*z.trace.ProbeSpeed);Trample(z.cell);
    if(!close&&!campHit){z.wind=0;continue;}
    Face(z,close?near.pos:home);
    if(clock<z.attack||clock<z.stun)continue;

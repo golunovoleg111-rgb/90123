@@ -3,7 +3,26 @@ namespace TheEmpire {
 public enum Pursuit { Wander, Investigate, Follow, Search, Camp, Migrate }
 [Serializable] public sealed class Trace {
  public float expires;
- public int last;
+ public int last,profile,probe;
+ public bool checking;
+ public float SoundRadius(float rain)=> (profile==1?43:profile==2?29:36)*(1-.32f*rain);
+ public float ProbeSpeed=>action==Pursuit.Search&&checking?.63f:1;
+ public void Remember(int seen,float now){
+  last=seen;expires=now+(profile==2?14:profile==1?6:9);checking=false;probe=0;
+ }
+ // Only inspect walkable cells visible from the last contact, never a hidden survivor's position.
+ public int Inspect(District world,int cell,int salt){
+  if(!checking||cell<0||cell>=District.N)return -1;
+  for(int j=0;j<8;j++){
+   int k=(salt+j*3)&7;
+   int x=last%District.W+(k<3?-2:k<5?0:2);
+   int y=last/District.W+(k==3?-2:k==4?2:(k%5%3-1)*2);
+   if(x<2||y<2||x>=District.W-2||y>=District.H-2)continue;
+   int q=District.At(x,y);
+   if(q!=cell&&!world.wall[q]&&world.land[q]!=2&&world.Walkable(District.Center(cell),District.Center(q)))return q;
+  }
+  return -1;
+ }
  public Pursuit action;
  public static bool Notices(float squared,bool clear,bool quiet,bool moving,bool heavy,float light,float rain){
   float range=quiet?4+light*2:moving?(heavy?19:14)+(1-light)*2:6+light*4;
@@ -11,9 +30,14 @@ public enum Pursuit { Wander, Investigate, Follow, Search, Camp, Migrate }
   return clear&&squared<=range*range;
  }
  public Pursuit Decide(float now,int cell,int seen,int noise,bool raid,bool migrating){
-  if(seen>=0){last=seen;expires=now+9;return action=Pursuit.Follow;}
-  if(noise>=0){last=noise;expires=now+5;return action=Pursuit.Investigate;}
-  if(expires>now&&last!=cell)return action=Pursuit.Search;
+  if(seen>=0){Remember(seen,now);return action=Pursuit.Follow;}
+  if(noise>=0){last=noise;expires=now+(profile==1?10:5);checking=false;probe=0;return action=Pursuit.Investigate;}
+  if(expires>now){
+   if(last!=cell&&!checking)return action=Pursuit.Search;
+   if(profile!=0&&!checking){checking=true;return action=Pursuit.Search;}
+   if(checking&&probe>0&&cell!=probe)return action=Pursuit.Search;
+  }
+  checking=false;probe=0;
   expires=0;
   return action=raid?Pursuit.Camp:migrating?Pursuit.Migrate:Pursuit.Wander;
  }

@@ -69,7 +69,9 @@ public sealed partial class Road {
    var district=new District(r.seed,r.region);var fog=System.Convert.FromBase64String(r.fog);
    if(r.camp==null||r.version!=1001||fog.Length!=N||district.sites.Count!=r.done.Length||r.count<1||r.count>5||r.people.Length<r.count||r.diff<0||r.diff>2||db.difficulty[r.diff].saveOnExitOnly!=(i==4))throw new InvalidDataException();
    for(int k=0;k<r.people.Length;k++){
-    var d=r.people[k];if((!d.enemy&&(d.identity?.profile?.pack?.Length!=5))||d.enemy!=(k>=r.count)||d.step>d.path.Length||d.foe>=r.people.Length||d.site>=r.done.Length||d.mind.partner>=r.count)throw new InvalidDataException();
+    var d=r.people[k];
+    if(d.trace!=null&&(d.trace.last<0||d.trace.last>=N||d.trace.probe< -1||d.trace.probe>=N||d.trace.profile<0||d.trace.profile>2))throw new InvalidDataException();
+    if((!d.enemy&&(d.identity?.profile?.pack?.Length!=5))||d.enemy!=(k>=r.count)||d.step>d.path.Length||d.foe>=r.people.Length||d.site>=r.done.Length||d.mind.partner>=r.count)throw new InvalidDataException();
    }
    bool BadId(int id)=>id < -1 || id>=r.count;
    var rhythm=r.camp.rhythm;
