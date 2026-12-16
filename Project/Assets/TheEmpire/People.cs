@@ -38,11 +38,13 @@ public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve
   stress=Limit(stress+dt*((night&&s.flaw=="Тревожность"?.085f:0)+(thirst>80||hunger>85?.17f:-.038f)-(task==TaskKind.Rest?.31f:0)));
  }
  public float Pace=>1-(tired>=70?.18f:0)-(thirst>=80?.13f:0)-(hunger>=85?.09f:0);
+ public bool answered;
+ public bool ExchangeComplete(Heart peer,float now)=>answered&&partner==peer.id&&peer.partner==id&&now>=peer.speechEnd&&now>=speechEnd;
  public void Begin(TaskKind job,float time,float duration,int buddy=-1){
-  disclosing=repairTalk=thankTalk=false;task=job;started=time;until=time+duration;partner=buddy;lastJob=(int)job;replyAt=0;
+  answered=disclosing=repairTalk=thankTalk=false;task=job;started=time;until=time+duration;partner=buddy;lastJob=(int)job;replyAt=0;
  }
  public void Cancel(float time){
-  disclosing=repairTalk=thankTalk=false;task=TaskKind.Free;partner=-1;next=time+2.5f;replyAt=0;until=0;speechEnd=0;
+  answered=disclosing=repairTalk=thankTalk=false;task=TaskKind.Free;partner=-1;next=time+2.5f;replyAt=0;until=0;speechEnd=0;
  }
  public void Say(string s,float now){speech=s;speechStart=now;speechEnd=now+SpeechLayout.Duration(s.Length);}
  public void Teach(Heart pupil,Survivor student){

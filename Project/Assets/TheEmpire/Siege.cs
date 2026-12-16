@@ -99,7 +99,7 @@ public sealed partial class Road {
    foreach(var u in team)if(!u.dead){float ds=(z.pos-u.pos).sqrMagnitude;if(ds<best){best=ds;near=u;}}
    if(near==null){End(false,"Никто не дошёл до реки.");return;}
    float range=options[7]==0?125:options[7]==1?250:375;
-   if(!z.raid&&best>range*range){
+   if(!z.raid&&z.migration==0&&best>range*range){
     if(clock>=z.next){z.next=clock+9;int p=z.cell+(rng.Next(2)==0?1:-1);if(!world.wall[p]&&!Occupied(Pos(p),1))z.pos=Pos(p);}continue;
    }
    Unit seen=null;float nearest=442;
@@ -118,6 +118,7 @@ public sealed partial class Road {
     z.next=clock+.67f+(float)rng.NextDouble()*.4f;
     float hearing=z.trace.SoundRadius(Current==6?1f:Current==1?.5f:0);
     int heard=noiseTime>clock&&(noise-z.pos).sqrMagnitude<hearing*hearing?Cell(noise):-1;
+    heard=z.trace.Heard(heard,noiseTime,clock);
     Pursuit before=z.trace.action;var state=z.trace.Decide(clock,z.cell,seen!=null?seen.cell:-1,heard,z.raid,z.migration>0);
     if(state==Pursuit.Follow)Travel(z,seen.pos,null);
     else if(state==Pursuit.Search||state==Pursuit.Investigate){
@@ -127,7 +128,10 @@ public sealed partial class Road {
      else if(goal<=0||goal==z.cell)z.Stop();
     }
     else if(state==Pursuit.Camp)Travel(z,home,null);
-    else if(state==Pursuit.Migrate){if(!world.wall[z.migration])Order(z,z.migration,null);z.migration=0;}
+    else if(state==Pursuit.Migrate){
+     if(z.migration>=N||world.wall[z.migration]||z.cell==z.migration)z.migration=0;
+     else if(!z.Moving||before!=Pursuit.Migrate){Order(z,z.migration,null);if(!z.Moving)z.migration=0;}
+    }
     else if(before==Pursuit.Search||before==Pursuit.Investigate||before==Pursuit.Follow)z.Stop();
     else if(!z.Moving&&rng.Next(5)==0){int p=z.cell+(rng.Next(2)==0?1:-1)*W;if(!world.wall[p])Order(z,p,null);}
    }

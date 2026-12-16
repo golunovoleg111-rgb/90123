@@ -27,7 +27,7 @@ public sealed partial class Road {
   "У нас дома на косяке отмечали рост.|Давай на лямке рюкзака отмечать дни.",
   "Можно я сегодня пойду рядом?|Хорошо. Если устанешь, скажи сразу.",
   "Ты правда веришь, что там нас ждут?|Мне легче идти, когда верю.",
-  "Странно, как мало вещей мне теперь нужно.|А я бы многое отдал за чистую наволочку.",
+  "Странно, как мало вещей мне теперь нужно.|А мне бы чистую наволочку.",
   "Когда меня кличут по фамилии, я опять в школе.|Ладно. А как тебя звали друзья?",
   "Иногда кажется, что стоит обернуться и всё как раньше.|Хочешь, минутку просто постоим?",
   "У нас осталась хоть одна нормальная шутка?|Есть одна. Берегу её на чёрный день.",
@@ -45,17 +45,14 @@ public sealed partial class Road {
   }
   if(line==""||recent.Contains(line)||recent.Contains(m.answer)){
    int j=dice.Next(pairs.Length);
-   if(voices.Length>=300){
-    int start=dice.Next(voices.Length);
-    int bucket=daylight<.3f?5:AtCamp(team[m.id])?6:m.partner>=0&&m.trust[m.partner]>=20?7:-1;
-    if(bucket>=0&&dice.Next(3)==0)start=bucket*30+dice.Next(30);
-    for(int q=0;q<voices.Length;q++){
-     int idx=(start+q)%voices.Length,section=idx/30;
-     if(section==5&&daylight>=.3f||section==6&&(!AtCamp(team[m.id])||m.partner<0||!AtCamp(team[m.partner]))||section==7&&(m.partner<0||m.trust[m.partner]<20))continue;
-     var v=voices[idx].Split('|');
-     if(recent.Contains(v[0])||recent.Contains(v[1]))continue;
-     line=v[0];m.answer=v[1];break;
-    }
+   if(voices!=null&&voices.Count>0&&m.partner>=0){
+    var a=team[m.id];var b=team[m.partner];
+    bool dark=daylight<.3f,camp=AtCamp(a)&&AtCamp(b);
+    bool close=m.trust[m.partner]>=20&&b.mind.trust[m.id]>=0;
+    int bucket=dark?5:camp?6:close?7:-1;
+    int start=bucket>=0&&dice.Next(3)==0?bucket*30+dice.Next(30):dice.Next(voices.Count);
+    voices.Select(VoiceBook.Cast(a.s.profile.female,b.s.profile.female),start,dark,camp,close,
+     m.griefEnd>clock||b.mind.griefEnd>clock,recent,out line,out m.answer);
    }
    if(line==""||recent.Contains(line)||recent.Contains(m.answer))
    for(int i=0;i<pairs.Length;i++){
@@ -64,6 +61,7 @@ public sealed partial class Road {
     line=pair[0];m.answer=pair[1];break;
    }
   }
+  if(string.IsNullOrEmpty(line)||recent.Contains(line)||recent.Contains(m.answer)){line="";return;}
   recent.Add(line);recent.Add(m.answer);
   if(recent.Count>260)recent.RemoveRange(0,2);
  }
@@ -131,16 +129,18 @@ public sealed partial class Road {
    a.mind.Bond(leader.mind.id,change);a.mind.Log(First(leader)+(help?" делится пайком.":" забирает чужой рюкзак.")+(felt<0?" Мне с этим тяжело.":felt>0?" Поддерживаю.":""));
   }
  }
+ Routine Habits(Unit a)=>new Routine(a.mind,a.s.profile,daylight<.4f,AtCamp(a),false,integrity<45+20*level&&timber>0);
  void StartPair(Unit a,Unit b,K role){
   var m=a.mind;var n=b.mind;
-  m.Begin(role,clock,8,b.mind.id);n.Begin(role==K.Teach?K.Learn:K.Listen,clock,8.1f,m.id);
-  m.replyAt=clock+3.95f;chatAfter=clock+24+dice.Next(18);
+  float span=Habits(a).staySeconds;
+  m.Begin(role,clock,span,b.mind.id);n.Begin(role==K.Teach?K.Learn:K.Listen,clock,span+.1f,m.id);
+  m.replyAt=clock+3.95f;chatAfter=clock+Habits(a).quietSeconds+dice.Next(18);
   Face(a,b.pos);Face(b,a.pos);
  }
  void Paired(Unit a,Unit b){
   var m=a.mind;var n=b.mind;
-  bool teach=a.s.skill>b.s.skill&&m.trust[n.id]>=0&&n.trust[m.id]>=0&&dice.Next(3)==0;
-  bool comfort=n.stress>=45||n.griefEnd>clock;
+  bool teach=a.s.skill>b.s.skill&&m.trust[n.id]>=0&&n.trust[m.id]>=0&&dice.Next(Habits(a).teachOdds)==0;
+  bool comfort=n.stress>=Habits(a).comfortAt||n.griefEnd>clock||n.feeling==Feeling.Overwhelmed;
   K role=comfort?K.Reassure:teach?K.Teach:K.Talk;
   StartPair(a,b,role);
   var tie=m.With(n.id);
@@ -152,7 +152,11 @@ public sealed partial class Road {
   }
   string line;
   if(!comfort&&m.subject!=""&&!m.shared){m.disclosing=true;line=m.subject+" Не могу выбросить это из головы.";m.answer="Я рядом. Хочешь, пройдём немного вместе?";role=K.Talk;m.task=role;n.task=K.Listen;}
-  else if(comfort){line=n.griefEnd>clock&&n.loss!=""?"Можешь говорить о тех, кого больше нет. Я послушаю.":"Посиди. За дорогой пока посмотрю я.";m.answer="Хорошо. Только не уходи далеко.";}
+  else if(comfort){
+   if(!Consolation.Pick(n,n.trust[m.id],clock,recent,dice,out line,out m.answer,b.s.profile.female)){
+    BreakOff(a);return;
+   }
+  }
   else if(teach){
    switch(a.s.job){
     case "Механик":line="Слышишь, как дребезжит? В дороге эта пряжка выдаст нас за квартал.";m.answer="Обмотаю лямку тканью. Так тише?";break;
@@ -173,23 +177,22 @@ public sealed partial class Road {
   }
   if(role==K.Talk&&(line==""||m.trust[n.id]>=-6&&(m.subject==""||m.shared)))Fresh(m,ref line);
   else{
-   if(recent.Contains(line)){
-    if(role==K.Reassure){
-     string[] support={"Не обязательно говорить. Я побуду здесь.","Если захочешь выговориться, я рядом.","Тебе бы немного передохнуть.","Давай немного помолчим вместе.","Не надо держаться ради нас."};
-     string[] answers={"Спасибо. Мне сейчас трудно подобрать слова.","Пока не могу. Но ты останься.","Мне бы просто закрыть глаза.","Только давай рядом.","Я уже и не знаю, как иначе."};
-     int i=System.Array.FindIndex(support,t=>!recent.Contains(t));
-     if(i>=0){line=support[i];m.answer=answers[i];}
-     else{m.replyAt=0;m.disclosing=false;return;}
-    }else{m.replyAt=0;m.disclosing=false;return;}
+   if(recent.Contains(line)||recent.Contains(m.answer)){
+    BreakOff(a);return;
    }
    recent.Add(line);recent.Add(m.answer);if(recent.Count>260)recent.RemoveRange(0,2);
   }
+  if(string.IsNullOrEmpty(line)){BreakOff(a);return;}
   Say(a,line);
  }
  void Finish(Unit a){
   var m=a.mind;
   if(m.partner>=0){
    var b=team[m.partner];var n=b.mind;
+   if(!m.ExchangeComplete(n,clock)){BreakOff(a);return;}
+   if(m.task==K.Reassure&&n.trust[m.id]<0){
+    n.privateAfter=clock+60;n.Log("Мне нужно немного побыть наедине с собой.");BreakOff(a);return;
+   }
    if(m.repairTalk){
     int gain=n.With(m.id).Apologize(clock);
     n.Bond(m.id,gain);m.Bond(n.id,gain);
@@ -203,6 +206,7 @@ public sealed partial class Road {
     m.Bond(n.id,gain);n.Bond(m.id,gain);m.stress=Heart.Limit(m.stress-gain);n.stress=Heart.Limit(n.stress-gain*2);
     b.s.spirit=Heart.Cap(b.s.spirit+(friction?-1:m.task==K.Reassure?5:1));
     if(m.disclosing&&!m.shared){n.Log(First(a)+" рассказывает • "+m.subject);m.shared=true;}
+    if(m.task==K.Reassure)n.Support(clock,n.trust[m.id]);
     if(m.task==K.Reassure)n.Log(First(a)+" остаётся рядом в трудную минуту.");
    }
    BreakOff(a);return;
@@ -230,6 +234,10 @@ public sealed partial class Road {
   var m=a.mind;
   if((m.thirst>=58&&water>0)||(m.hunger>=60&&food>0)){m.Begin(K.Meal,clock,4);return;}
   if(!m.voluntary)return;
+  var habits=Habits(a);
+  if(m.feeling==Feeling.Overwhelmed||m.tired>=90){
+   m.Begin(K.Rest,clock,habits.restSeconds);return;
+  }
   if(KeepCompany(a))return;
   if(m.griefEnd>clock&&!m.remembered&&m.duty!=1){m.Begin(K.Grieve,clock,8);return;}
   if(Shift(a)||OfferSupplies(a))return;
@@ -243,9 +251,9 @@ public sealed partial class Road {
    }
   }
   Unit mate=null;float best=-999;
-  if(clock>=chatAfter&&clock>=beat.block&&!ConversationBusy()&&!a.quiet&&!team.Exists(u=>!u.dead&&u.target!=null)){
-   foreach(var b in team)if(Near(a,b,5)&&b.mind.task==K.Free&&b.s.profile.tree<0&&!(b.mind.duty==1&&settlement.plan>0)&&!b.quiet&&!Risk(b)&&b.mind.voluntary){
-    float score=dice.Next(15)+(b.mind.griefEnd>clock?25:0)+(m.With(b.mind.id).thanks?8:0)+b.mind.stress*.24f+m.trust[b.mind.id]*.12f-(b.pos-a.pos).magnitude;
+  if(clock>=m.privateAfter&&clock>=chatAfter&&clock>=beat.block&&!ConversationBusy()&&!a.quiet&&!team.Exists(u=>!u.dead&&u.target!=null)){
+   foreach(var b in team)if(clock>=b.mind.privateAfter&&Near(a,b,habits.reach)&&b.mind.task==K.Free&&b.s.profile.tree<0&&!(b.mind.duty==1&&settlement.plan>0)&&!b.quiet&&!Risk(b)&&b.mind.voluntary){
+    float score=dice.Next(15)+(b.mind.griefEnd>clock?25:0)+habits.Preference(m,b.mind)+b.mind.stress*.24f+m.trust[b.mind.id]*.12f-(b.pos-a.pos).magnitude;
     if(score>best){best=score;mate=b;}
    }
   }
@@ -254,7 +262,7 @@ public sealed partial class Road {
     (a.s.trait=="Чуткость"||m.trust[mate.mind.id]>=20)&&mate.mind.contact+45<=clock)k=K.Talk;
   if(k==K.Talk){Paired(a,mate);return;}
   if(k==K.Repair)Face(a,home);
-  m.Begin(k,clock,6+dice.Next(6));
+  m.Begin(k,clock,habits.Duration(k)+dice.Next(3));
  }
  void LivingWorld(){
   if(clock<think)return;float dt=Mathf.Clamp(clock-think+.3f,.05f,.7f);think=clock+.3f;
@@ -274,8 +282,8 @@ public sealed partial class Road {
    if(m.errand&&(siege||mob.Exists(z=>!z.dead&&(z.pos-a.pos).sqrMagnitude<100))){a.Stop();m.errand=false;}
    if(Risk(a)){if(m.task!=K.Free)BreakOff(a);m.next=clock+2;continue;}
    if(m.partner>=0){
-    var b=team[m.partner];if(!Near(a,b)||Risk(b)||!b.mind.voluntary){BreakOff(a);continue;}
-    if(m.replyAt>0&&clock>=m.replyAt){m.replyAt=0;Say(b,m.answer);}
+    var b=team[m.partner];if(!Near(a,b,8)||Risk(b)||!b.mind.voluntary||b.mind.partner!=m.id){BreakOff(a);continue;}
+    if(m.replyAt>0&&clock>=m.replyAt){m.replyAt=0;Say(b,m.answer);m.answered=true;}
     if(m.task==K.Listen||m.task==K.Learn)continue;
    }
    if(m.task!=K.Free&&clock>=m.until){Finish(a);continue;}

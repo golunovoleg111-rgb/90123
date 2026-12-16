@@ -3,12 +3,18 @@ namespace TheEmpire {
 public enum Pursuit { Wander, Investigate, Follow, Search, Camp, Migrate }
 [Serializable] public sealed class Trace {
  public float expires;
+ public float focusUntil;
+ public int lastSignal=-1;public float signalEnd;
+ public int Heard(int source,float until,float now){
+  if(source<0||now>=until||source==lastSignal&&until==signalEnd)return -1;
+  lastSignal=source;signalEnd=until;return source;
+ }
  public int last,profile,probe;
  public bool checking;
  public float SoundRadius(float rain)=> (profile==1?43:profile==2?29:36)*(1-.32f*rain);
  public float ProbeSpeed=>action==Pursuit.Search&&checking?.63f:1;
  public void Remember(int seen,float now){
-  last=seen;expires=now+(profile==2?14:profile==1?6:9);checking=false;probe=0;
+  focusUntil=now+(profile==2?4:profile==1?0:2);last=seen;expires=now+(profile==2?14:profile==1?6:9);checking=false;probe=0;
  }
  // Only inspect walkable cells visible from the last contact, never a hidden survivor's position.
  public int Inspect(District world,int cell,int salt){
@@ -31,7 +37,7 @@ public enum Pursuit { Wander, Investigate, Follow, Search, Camp, Migrate }
  }
  public Pursuit Decide(float now,int cell,int seen,int noise,bool raid,bool migrating){
   if(seen>=0){Remember(seen,now);return action=Pursuit.Follow;}
-  if(noise>=0){last=noise;expires=now+(profile==1?10:5);checking=false;probe=0;return action=Pursuit.Investigate;}
+  if(noise>=0&&now>=focusUntil){last=noise;expires=now+(profile==1?10:5);checking=false;probe=0;return action=Pursuit.Investigate;}
   if(expires>now){
    if(last!=cell&&!checking)return action=Pursuit.Search;
    if(profile!=0&&!checking){checking=true;return action=Pursuit.Search;}
@@ -44,14 +50,16 @@ public enum Pursuit { Wander, Investigate, Follow, Search, Camp, Migrate }
 }
 public static class Instinct {
  public static TaskKind Idle(Heart m,Identity p,bool night,bool camp,bool lookout,bool repair,bool company){
+  var routine=new Routine(m,p,night,camp,lookout,repair);
+  if(m.feeling==Feeling.Overwhelmed)return TaskKind.Rest;
   float rest=m.tired*1.35f+(night?14:0)+m.stress*.18f-(p.trait==2?7:0);
-  float guard=(camp&&!lookout?62:18)+(night?12:0)+(p.trait==0?10:0)-m.tired*.32f;
-  float social=m.lonely+.3f*m.stress+(p.trait==3?15:0)+15;
+  float guard=routine.watchWeight-m.tired*.32f+(m.feeling==Feeling.Alarm?14:0);
+  float social=m.lonely+.3f*m.stress+routine.talkWeight;
   float best=26;TaskKind pick=TaskKind.Pack;
   void Score(TaskKind k,float v){if(m.lastJob==(int)k)v-=18;if(v>best){best=v;pick=k;}}
   Score(TaskKind.Watch,guard);
   if(company)Score(TaskKind.Talk,social);
-  if(repair&&camp)Score(TaskKind.Repair,35+6*p.skills[4]);
+  if(repair&&camp)Score(TaskKind.Repair,routine.repairWeight);
   Score(TaskKind.Rest,rest);
   return m.tired>=90?TaskKind.Rest:pick;
  }

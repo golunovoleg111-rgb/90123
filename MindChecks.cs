@@ -2,6 +2,89 @@ using TheEmpire;
 using System;
 using System.Collections.Generic;
 public static class MindChecks{
+ public static void Voices(string data){
+  var book=new VoiceBook(data);
+  Require(book.Count==300,"voice book");
+  for(int c=0;c<4;c++){
+   var pairs=new HashSet<string>();
+   for(int i=0;i<book.Count;i++){
+    string line=book.Text(c,i,0),reply=book.Text(c,i,1);
+    Require(pairs.Add(line+"|"+reply)&&line.Length<=112&&reply.Length<=110,"voice "+i);
+   }
+  }
+  Require(book.Text(1,13,0).Contains("боялась")&&book.Text(2,13,0).Contains("боялся"),"speaker");
+  Require(book.Text(1,19,1).Contains("вставала"),"reply addresses speaker");
+  Require(book.Text(2,70,0).Contains("испортила")&&book.Text(2,70,1).Contains("Взяла"),"listener form");
+  var recent=new List<string>();
+  for(int i=0;i<2000;i++){
+   Require(book.Select(i%4,i*19%300,false,false,false,true,recent,out var a,out var b),"exhaustion");
+   Require(!recent.Contains(a)&&!recent.Contains(b),"repeated scene");
+   for(int j=150;j<300;j++)if(j<240||j>=270)Require(book.Text(i%4,j,0)!=a,"misplaced topic");
+   recent.Add(a);recent.Add(b);if(recent.Count>260)recent.RemoveRange(0,2);
+  }
+  Console.WriteLine("OK 300 voice scenes, four casts, 2000 restricted rotations");
+ }
+ static void CheckRoutines(){
+  var profiles=new HashSet<Routine>();
+  var h=new Heart();var person=new Identity();
+  for(int occupation=0;occupation<6;occupation++)
+  for(int trait=0;trait<4;trait++)
+  for(int fatigue=0;fatigue<=100;fatigue+=25)
+  for(int stress=0;stress<=100;stress+=25)
+  for(int isolation=0;isolation<=100;isolation+=25)
+  for(int context=0;context<5;context++){
+   person.background=occupation;person.trait=trait;
+   h.tired=fatigue;h.stress=stress;h.lonely=isolation;
+   bool night=context==1||context==3,camp=context>=2;
+   var r=new Routine(h,person,night,camp,false,context==4);
+   Require(r.reach<=8&&r.reach>=3&&r.staySeconds>=8&&r.quietSeconds>r.staySeconds,"routine limits");
+   Require(r.restSeconds>=6&&r.watchSeconds>=4&&r.comfortAt>=20,"response limits");
+   profiles.Add(r);
+  }
+  Require(profiles.Count==15000,"collapsed routine parameters");
+  Console.WriteLine("Distinct parameter sets across 15000 routines: "+profiles.Count);
+ }
+ static void CheckFeelings(){
+  var p=new Identity();
+  var h=new Heart{id=0,stress=80,tired=85,lonely=80};
+  var friend=new Heart{id=1};
+  for(int t=1;t<=51;t++)h.Process(t,1,false,false,p);
+  Require(h.strain>=65&&h.feeling==Feeling.Alarm,"safe window");
+  h.Process(52,1,false,true,p);
+  Require(h.feeling==Feeling.Overwhelmed&&Instinct.Idle(h,p,false,true,false,true,true)==TaskKind.Rest,"overload");
+  h.Support(52,-1);Require(h.reliefUntil==0,"unwanted support");
+  h.Support(53,25);h.Process(58,1,true,true,p);
+  Require(h.feeling==Feeling.Relieved,"comfort");
+  h.griefEnd=110;h.Process(59,1,true,true,p);
+  Require(h.feeling==Feeling.Bereaved,"grief persists");
+  h.stress=0;h.tired=0;h.Process(111,1,false,true,p);
+  Require(h.feeling==Feeling.Isolated,"isolation");
+  h.lonely=55;h.Process(112,1,true,true,p);
+  Require(h.feeling==Feeling.Isolated,"hysteresis");
+  h.lonely=40;h.Process(113,1,true,true,p);
+  Require(h.feeling==Feeling.Steady,"recover");
+  h.Begin(TaskKind.Teach,120,9,1);friend.Begin(TaskKind.Learn,120,9,0);
+  Require(!h.ExchangeComplete(friend,130),"silent lesson");
+  h.answered=true;friend.Say("Да",130);
+  Require(!h.ExchangeComplete(friend,131)&&h.ExchangeComplete(friend,133),"wait for reply");
+  friend.Cancel(132);Require(!h.ExchangeComplete(friend,133),"interruption");
+  var rng=new Random(8);var used=new List<string>();
+  for(int j=0;j<4;j++){
+   h.griefEnd=j==1?50:0;h.feeling=j==2?Feeling.Overwhelmed:Feeling.Steady;
+   for(int i=0;i<5;i++){
+    bool found=Consolation.Pick(h,j==3?-1:30,1,used,rng,out string a,out string b,true);
+    Require(found==(i<4)&&!b.Contains("{"),"context fatigue");
+    if(found){used.Add(a);used.Add(b);}
+   }
+  }
+  var trace=new Trace{profile=2};
+  trace.Remember(28,1);
+  Require(trace.Decide(2,5,-1,trace.Heard(15,9,2),false,true)==Pursuit.Search&&trace.last==28,"focus");
+  Require(trace.Heard(15,9,5)==-1&&trace.Heard(15,16,6)==15,"single signal");
+  Require(trace.Decide(6,5,-1,15,false,true)==Pursuit.Investigate,"new signal");
+  Require(trace.Decide(20,5,-1,-1,false,true)==Pursuit.Migrate,"return to migration");
+  Console.WriteLine("OK emotional transitions, boundaries, 16 support scenes, interrupted lesson, signal memory");
+ }
  static void CheckSpeech(){
   var seen=new HashSet<int>();
   foreach(string past in Identity.stories){
@@ -30,7 +113,7 @@ public static class MindChecks{
  }
  static void Require(bool b,string tag){if(!b)throw new Exception(tag);}
  public static void Run(){
- CheckSpeech();CheckRelationships();CheckSearch();
+ CheckRoutines();CheckFeelings();CheckSpeech();CheckRelationships();CheckSearch();
  var rng=new Random(27);
  var variants=new HashSet<string>();
  for(int i=0;i<35000;i++){

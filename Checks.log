@@ -1,9 +1,12 @@
 OK 10000 profiles, inventories and event schedules
 OK 2768 routes, 180 migrations of 300, pole visibility and water clues on 60 maps
 OK dial, backup and tamper detection
+Distinct parameter sets across 15000 routines: 15000
+OK emotional transitions, boundaries, 16 support scenes, interrupted lesson, signal memory
 OK 14 story branches, speech timing, 9950 safe placements in 14823 probes
 OK gifts, promises, apologies, reciprocity, replacement, lessons
 OK 8730 search destinations on 12 districts
 OK 35000 distinct composed exchanges, 70 memories
-OK 15000 situations, [Watch, 1866], [Repair, 1115], [Talk, 2676], [Rest, 8869], [Pack, 474]
+OK 15000 situations, [Watch, 1853], [Repair, 1150], [Talk, 2740], [Rest, 8785], [Pack, 472]
 OK perception, memory, sharing, dialogue rotation
+OK 300 voice scenes, four casts, 2000 restricted rotations

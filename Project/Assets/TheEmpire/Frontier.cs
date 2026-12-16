@@ -107,7 +107,7 @@ public sealed partial class Road {
  }
  string Concern(Unit a){
   var m=a.mind;var p=a.s.profile;
-  return p.infection>0?"Жар нарастает. Боюсь, что времени осталось мало.":p.despair>15?"Я на пределе. Думаю уйти.":p.sick>clock?"Знобит. Мне бы в тепло.":m.griefEnd>clock?"Опять вспоминаю, кого мы потеряли.":m.thirst>65?"Во рту пересохло.":m.hunger>65?"Когда мы ели в последний раз?":m.tired>60?"На ходу засыпаю.":m.lonely>60?"Побудь со мной хотя бы немного.":wishes[m.goal];
+  return p.infection>0?"Жар нарастает. Боюсь, что времени осталось мало.":p.despair>15?"Я на пределе. Думаю уйти.":p.sick>clock?"Знобит. Мне бы в тепло.":m.InnerVoice!=""?m.InnerVoice:m.thirst>65?"Во рту пересохло.":m.hunger>65?"Когда мы ели в последний раз?":m.tired>60?"На ходу засыпаю.":m.lonely>60?"Побудь со мной хотя бы немного.":wishes[m.goal];
  }
 }
 }

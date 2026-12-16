@@ -16,6 +16,7 @@ public sealed partial class Road {
   }
   if(closest!=m.confidant){m.confidant=closest;if(closest>=0)m.Log("Больше всего доверяю • "+First(team[closest]));}
   bool together=closest>=0&&Near(a,team[closest],6);
+  m.Process(clock,dt,together,!Risk(a),a.s.profile);
   m.lonely=Heart.Limit(m.lonely+dt*(together?-.7f:clock-m.contact>90?.23f:0));
   if(together)m.stress=Heart.Limit(m.stress-dt*.09f);
   if(m.lonely>65)m.stress=Heart.Limit(m.stress+dt*.11f);
