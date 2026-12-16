@@ -7,9 +7,9 @@ public sealed partial class Road {
  AudioClip buildClip,footfall,relay;
  AudioSource nature;
  AudioClip[] loops;
- string[] voices=new string[0];
+ VoiceBook voices;
  void LoadExtras(){
-  voices=System.Array.FindAll(Resources.Load<TextAsset>("Voices").text.Replace("\r","").Split('\n'),l=>l.Contains("|"));
+  voices=new VoiceBook(Resources.Load<TextAsset>("Voices").text);
   buildClip=Resources.Load<AudioClip>("Build");footfall=Resources.Load<AudioClip>("Step");relay=Resources.Load<AudioClip>("Relay");
   loops=new[]{Resources.Load<AudioClip>("Dawn"),Resources.Load<AudioClip>("Crickets"),Resources.Load<AudioClip>("Rain")};
   nature=cam.gameObject.AddComponent<AudioSource>();nature.loop=true;nature.playOnAwake=false;

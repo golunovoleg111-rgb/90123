@@ -42,7 +42,7 @@ public sealed partial class Road {
    for(int k=0;k<5;k++){
     int y=267+k*45;L(337,y,248,38,resources[k]+"   ×   "+p.pack[k],19,paper);
     if(p.pack[k]>0&&recipient>=0&&B(792,y,144,36,"Передать")){
-     var b=team[recipient];if(Near(a,b,3)&&p.Give(b.s.profile,k)){b.mind.Bond(m.id,2);info=resources[k]+" → "+First(b);}
+     var b=team[recipient];if(Near(a,b,3)&&p.Give(b.s.profile,k)){b.mind.AidFrom(m.id,clock,k,k==0?b.mind.hunger:b.mind.thirst,First(a));info=resources[k]+" → "+First(b);}
     }
     if(p.pack[k]>0&&k<3&&B(600,y,177,36,k==0?"Съесть":k==1?"Выпить":"Помощь")){
      if(k==0&&m.hunger>0){food--;m.hunger=Heart.Limit(m.hunger-45);}

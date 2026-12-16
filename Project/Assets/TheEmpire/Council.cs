@@ -71,8 +71,8 @@ public sealed partial class Road {
   if(B(940,76,197,40,"Следующий ›")){selected=(team.IndexOf(a)+1)%team.Count;while(team[selected].dead)selected=(selected+1)%team.Count;mask=0;OpenExtra(11);return;}
   L(140,173,751,50,a.s.past,17,paper);
   if(B(903,174,230,41,m.choice==0?"Довериться":m.resolved?"Воспоминание":"Личная история")){
-   if(m.choice!=0||peer>=0&&m.voluntary&&team[peer].mind.voluntary&&Near(a,team[peer],6)&&!Risk(a)&&!Risk(team[peer])){page=12;return;}
-   info="Включите свободные занятия в журнале и остановитесь рядом с собеседником.";
+   if(m.choice!=0||!ConversationBusy()&&peer>=0&&m.voluntary&&team[peer].mind.voluntary&&Near(a,team[peer],6)&&!Risk(a)&&!Risk(team[peer])){page=12;return;}
+   info=ConversationBusy()?"Вернитесь в игру и дождитесь конца разговора.":"Включите свободные занятия в журнале и остановитесь рядом с собеседником.";
   }
   L(140,224,990,32,(m.stage==1?"Выполнено   •   ":"Хочу   •   ")+wishes[m.goal]+"      /      Смены "+m.shifts+"      /      Одиночество "+(int)m.lonely,17,gold);
   L(140,258,990,38,"Дух "+a.s.spirit+"       Стресс "+(int)m.stress+"       Голод "+(int)m.hunger+"       Жажда "+(int)m.thirst+"       Усталость "+(int)m.tired,17,mint);
@@ -82,21 +82,24 @@ public sealed partial class Road {
    if(B(140+j++*249,313,236,45,First(other)+"  /  "+m.trust[id]+(m.confidant==id?"  ★":""),peer==id)){peer=id;info="";}
   }
   if(peer>=0){
-   var b=team[peer];var n=b.mind;
-   L(140,368,994,45,First(b)+"   •   "+(n.promise[m.id]>0?"Ждёт вас ещё "+(int)(n.promise[m.id]-clock)+" с":n.memory.Count>0?n.memory[0]:b.s.past),17,paper);
+   var b=team[peer];var n=b.mind;var tie=n.With(m.id);
+   L(140,368,994,45,First(b)+"   •   "+(n.promise[m.id]>0?"Ждёт вас ещё "+(int)(n.promise[m.id]-clock)+" с":tie.Describe()!=""?tie.Describe():n.memory.Count>0?n.memory[0]:b.s.past),17,paper);
    for(int k=0;k<4;k++)if(B(140+249*k,428,236,49,new[]{"Поговорить","Поделиться едой","Быть рядом","Помириться"}[k])){
-    if(!m.voluntary||!n.voluntary)info="Включите свободные занятия обоим в журнале.";
+    if(ConversationBusy())info="Вернитесь в игру и дождитесь конца разговора.";
+    else if(!m.voluntary||!n.voluntary)info="Включите свободные занятия обоим в журнале.";
     else if(!Near(a,b,6)||Risk(a)||Risk(b))info="Для разговора остановитесь рядом в безопасном месте.";
     else if(clock<m.privateAfter||clock<n.privateAfter)info="Дайте обоим немного времени.";
     else if(k==1&&food==0)info="Запасы еды исчерпаны.";
-    else if(k==3&&n.trust[m.id]>=0&&m.trust[n.id]>=0)info="Между ними сейчас нет конфликта.";
+    else if(k==2&&team.Exists(u=>!u.dead&&u.mind.promise[m.id]>clock))info="Сначала выполните уже данное обещание.";
+    else if(k==3&&!tie.CanApologize(clock))info="Сейчас важнее поступки. Попробуйте побыть рядом.";
+    else if(k==3&&!tie.hurt&&n.trust[m.id]>=0&&m.trust[n.id]>=0)info="Между ними сейчас нет конфликта.";
     else{
-     BreakOff(a);BreakOff(b);Paired(a,b);m.privateAfter=n.privateAfter=clock+36;
+     BreakOff(a);BreakOff(b);if(k==0)Paired(a,b);else StartPair(a,b,TaskKind.Talk);m.privateAfter=n.privateAfter=clock+36;
      if(k!=0){
       m.task=TaskKind.Talk;n.task=TaskKind.Listen;
-      if(k==1){food--;n.hunger=Heart.Limit(n.hunger-48);n.Bond(m.id,6);Say(a,"Съешь мою порцию. Я подожду до вечера.");m.answer="Давай хотя бы последние крошки пополам.";n.Log("Паёк от "+First(a));}
-      if(k==2){n.promise[m.id]=(int)clock+31;Say(a,"Побуду с тобой ещё полминуты. Обещаю.");m.answer="Тогда можно мне просто помолчать?";}
-      if(k==3){m.Bond(peer,8);n.Bond(m.id,8);Say(a,"Тогда я тебя даже не выслушал. Прости.");m.answer="Я помню. Но давай попробуем ещё раз.";}
+      if(k==1){food--;n.AidFrom(m.id,clock,0,n.hunger,First(a));n.hunger=Heart.Limit(n.hunger-48);Say(a,"Съешь мою порцию. Я подожду до вечера.");m.answer="Давай хотя бы последние крошки пополам.";n.Log("Паёк от "+First(a));}
+      if(k==2){m.roamAfter=clock;n.promise[m.id]=Mathf.CeilToInt(clock+30);Say(a,"Побуду с тобой ещё полминуты. Обещаю.");m.answer="Тогда можно мне просто помолчать?";}
+      if(k==3){m.repairTalk=true;Say(a,tie.hurt?"Прости, что меня тогда не было рядом.":"Прости. Мне стоило тебя выслушать.");m.answer=tie.hurt?"Тогда побудь со мной в следующий раз.":"Я помню. Но давай попробуем ещё раз.";}
      }
      page=2;follow=true;
     }

@@ -8,18 +8,15 @@ public sealed partial class Road {
   foreach(var b in team)if(a!=b&&!b.dead){
    int id=b.mind.id;
    if(m.trust[id]>score){score=m.trust[id];closest=id;}
-   if(m.promise[id]>0){
-    if(!Near(a,b,7))m.promise[id]=(int)clock;
-    if(clock>=m.promise[id]){
-     bool kept=Near(a,b,7);m.promise[id]=0;m.Bond(id,kept?10:-12);
-     m.stress=Heart.Limit(m.stress+(kept?-10:8));
-     string line=First(b)+(kept?" рядом в трудную минуту.":" далеко в назначенное время.");
-     m.Log(line);Tell(First(a)+" • "+line);
-    }
+   if(m.promise[id]>0&&clock>=m.promise[id]){
+    bool kept=Near(a,b,7);m.PromiseResult(id,clock,kept);
+    string line=First(b)+(kept?" рядом в трудную минуту.":" далеко в назначенное время.");
+    m.Log(line);b.mind.Log(First(a)+(kept?" больше мне доверяет.":" больше не верит моим обещаниям."));Tell(First(a)+" • "+line);
    }
   }
   if(closest!=m.confidant){m.confidant=closest;if(closest>=0)m.Log("Больше всего доверяю • "+First(team[closest]));}
   bool together=closest>=0&&Near(a,team[closest],6);
+  m.Process(clock,dt,together,!Risk(a),a.s.profile);
   m.lonely=Heart.Limit(m.lonely+dt*(together?-.7f:clock-m.contact>90?.23f:0));
   if(together)m.stress=Heart.Limit(m.stress-dt*.09f);
   if(m.lonely>65)m.stress=Heart.Limit(m.stress+dt*.11f);

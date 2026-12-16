@@ -15,7 +15,7 @@ public sealed partial class Road:MonoBehaviour {
  Survivor[] roster=new Survivor[5];
  List<string> journal=new List<string>();
  class Unit {
-  public Heart mind=new Heart();
+  public Trace trace=new Trace();public Heart mind=new Heart();
   public Survivor s;public Transform root;public Transform[] limbs=new Transform[4];
   public Vector3 dest;public Unit foe;public int kills,stance,hp=3;
   public float track,stuck,wind,energy=100,hitUntil,stun,expire;public bool raid;public int migration;
@@ -59,7 +59,7 @@ public sealed partial class Road:MonoBehaviour {
   var a=new Unit{s=s,pos=Pos(p)};int k=s==null?rng.Next(6,9):s.coat;a.root=Draw(bodies[k],scene,Pos(p));
   for(int j=0;j<4;j++)a.limbs[j]=Draw(j<2?leg:limbs[k],a.root,new Vector3((j%2==0?1:-1)*(j<2?.107f:.246f),j<2?.88f:1.415f,0));
   if(s!=null){a.root.GetComponent<MeshRenderer>().enabled=false;foreach(var o in a.limbs)o.gameObject.SetActive(false);Dress(a);}
-  if(s==null){a.root.gameObject.SetActive(false);mob.Add(a);}else team.Add(a);
+  if(s==null){a.trace.profile=(int)(((long)p*31+mob.Count*17+(uint)seed)%3);a.root.gameObject.SetActive(false);mob.Add(a);}else team.Add(a);
   crowd.Add(a);return a;
  }
  void Begin(){
@@ -74,7 +74,7 @@ public sealed partial class Road:MonoBehaviour {
   focus=Pos(world.start);zoom=11;tilt=32;yaw=0;Shader.SetGlobalFloat("_Explore",1);Vision();View();
   Tell("Соберите доски для лагеря или идите в северный приют. ПКМ по заражённому — бой.");
  }
- void Tell(string s){note=s;until=clock+5;journal.Insert(0,s);}
+ void Tell(string s){note=s;until=clock+5;journal.Insert(0,s);if(journal.Count>160)journal.RemoveRange(160,journal.Count-160);}
  void Vision(){
   nextFog=clock+.16f;
   for(int i=0;i<N;i++)if(world.fog[i]==2)world.fog[i]=1;

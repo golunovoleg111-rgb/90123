@@ -9,7 +9,7 @@ public sealed partial class Road {
   public int kills,stance,hp,step,injury,xp;
   public float track,stuck,wind,energy,hitUntil,stun,expire,phase,next,attack,care;
   public bool raid,dead,quiet;public int migration;
-  public bool enemy; public Survivor identity;public Heart mind;
+  public Trace trace;public bool enemy; public Survivor identity;public Heart mind;
   public int foe,site;public Quaternion rotation;public Point[] path;
  }
  [System.Serializable] class Pending { public int kind,id; public float due; }
@@ -23,7 +23,7 @@ public sealed partial class Road {
   public int version,screen,who,guest,voice,actor,place,last,previous;
   public float next,quiet;public int[] used;
   public PersonData[] people;public bool[] done;public string fog;
-  public List<string> log,lines;public Pending[] pending;
+  public List<string> log,lines,conversations;public Pending[] pending;
  }
  int saveBack,confirm=-1;float autoAt;string saveMsg="";
  bool Iron=>db.difficulty[diff].saveOnExitOnly;
@@ -40,12 +40,12 @@ public sealed partial class Road {
    r.used=new List<int>(teller.used).ToArray();
    r.people=crowd.ConvertAll(a=>{
     var d=new PersonData();d.pos=a.pos;d.dest=a.dest;d.kills=a.kills;d.stance=a.stance;d.hp=a.hp;d.step=a.step;d.injury=a.injury;d.xp=a.xp;d.track=a.track;d.stuck=a.stuck;d.wind=a.wind;d.energy=a.energy;d.hitUntil=a.hitUntil;d.stun=a.stun;d.expire=a.expire;d.phase=a.phase;d.next=a.next;d.attack=a.attack;d.care=a.care;d.raid=a.raid;d.dead=a.dead;d.quiet=a.quiet;
-    d.migration=a.migration;d.enemy=a.s==null;d.identity=a.s;d.mind=a.mind;d.path=a.path.ToArray();
+    d.trace=a.trace;d.migration=a.migration;d.enemy=a.s==null;d.identity=a.s;d.mind=a.mind;d.path=a.path.ToArray();
     d.foe=crowd.IndexOf(a.foe);d.site=world.sites.IndexOf(a.target);d.rotation=a.root.rotation;return d;
    }).ToArray();
    r.pending=later.ConvertAll(e=>new Pending{kind=e.kind,id=team.IndexOf(e.who),due=e.due}).ToArray();
    r.done=world.sites.ConvertAll(s=>s.done).ToArray();r.fog=System.Convert.ToBase64String(world.fog);
-   r.log=journal;r.lines=recent;
+   r.log=journal;r.lines=recent;r.conversations=speechHistory;
    RunFile.Put(FileAt(i),JsonUtility.ToJson(r),i!=4);
    saveMsg="Записано • "+titles[i];if(page==2&&i==0){note=saveMsg;until=clock+2;}return true;
   }catch(System.Exception e){Debug.LogError(e);saveMsg="Не удалось записать игру. Проверьте место на диске.";note=saveMsg;until=clock+6;return false;}
@@ -69,7 +69,9 @@ public sealed partial class Road {
    var district=new District(r.seed,r.region);var fog=System.Convert.FromBase64String(r.fog);
    if(r.camp==null||r.version!=1001||fog.Length!=N||district.sites.Count!=r.done.Length||r.count<1||r.count>5||r.people.Length<r.count||r.diff<0||r.diff>2||db.difficulty[r.diff].saveOnExitOnly!=(i==4))throw new InvalidDataException();
    for(int k=0;k<r.people.Length;k++){
-    var d=r.people[k];if((!d.enemy&&(d.identity?.profile?.pack?.Length!=5))||d.enemy!=(k>=r.count)||d.step>d.path.Length||d.foe>=r.people.Length||d.site>=r.done.Length||d.mind.partner>=r.count)throw new InvalidDataException();
+    var d=r.people[k];
+    if(d.trace!=null&&(d.trace.last<0||d.trace.last>=N||d.trace.probe< -1||d.trace.probe>=N||d.trace.profile<0||d.trace.profile>2))throw new InvalidDataException();
+    if((!d.enemy&&(d.identity?.profile?.pack?.Length!=5))||d.enemy!=(k>=r.count)||d.step>d.path.Length||d.foe>=r.people.Length||d.site>=r.done.Length||d.mind.partner>=r.count)throw new InvalidDataException();
    }
    bool BadId(int id)=>id < -1 || id>=r.count;
    var rhythm=r.camp.rhythm;
@@ -91,7 +93,7 @@ public sealed partial class Road {
    world.fog=fog;for(int j=0;j<r.done.Length;j++)world.sites[j].done=r.done[j];
    for(level=1;level<=r.level;level++)BuildHome();level=r.level;Rebuild();
    foreach(var d in r.people){
-    var a=Spawn(Cell(d.pos),d.enemy?null:d.identity);a.migration=d.migration;a.pos=d.pos;a.dest=d.dest;a.kills=d.kills;a.stance=d.stance;a.hp=d.hp;a.step=d.step;a.injury=d.injury;a.xp=d.xp;a.track=d.track;a.stuck=d.stuck;a.wind=d.wind;a.energy=d.energy;a.hitUntil=d.hitUntil;a.stun=d.stun;a.expire=d.expire;a.phase=d.phase;a.next=d.next;a.attack=d.attack;a.care=d.care;a.raid=d.raid;a.dead=d.dead;a.quiet=d.quiet;
+    var a=Spawn(Cell(d.pos),d.enemy?null:d.identity);a.trace=d.trace??new Trace();a.migration=d.migration;a.pos=d.pos;a.dest=d.dest;a.kills=d.kills;a.stance=d.stance;a.hp=d.hp;a.step=d.step;a.injury=d.injury;a.xp=d.xp;a.track=d.track;a.stuck=d.stuck;a.wind=d.wind;a.energy=d.energy;a.hitUntil=d.hitUntil;a.stun=d.stun;a.expire=d.expire;a.phase=d.phase;a.next=d.next;a.attack=d.attack;a.care=d.care;a.raid=d.raid;a.dead=d.dead;a.quiet=d.quiet;
     a.root.SetPositionAndRotation(a.pos,d.rotation);a.mind=d.mind;a.path.AddRange(d.path);
     if(d.site>=0)a.target=world.sites[d.site];
     if(a.dead&&a.s!=null)a.root.gameObject.SetActive(false);
@@ -100,7 +102,7 @@ public sealed partial class Road {
    Unit AtId(int id)=>id<0?null:team[id];
    lead=AtId(r.who);other=AtId(r.guest);speaking=AtId(r.voice);witness=AtId(r.actor);
    encounter=r.place<0?null:world.sites[r.place];
-   journal=r.log;recent=r.lines;later.Clear();
+   journal=r.log;recent=r.lines;speechHistory=r.conversations??new List<string>();later.Clear();
    foreach(var e in r.pending)later.Add(new Echo{due=e.due,kind=e.kind,who=AtId(e.id)});
    dice=new System.Random(seed+(int)(clock*100));teller=new Narrator{last=r.last,previous=r.previous,next=r.next,quiet=r.quiet};
    teller.used.UnionWith(r.used);

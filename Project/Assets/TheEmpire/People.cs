@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 namespace TheEmpire {
 public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve,Meal,Reassure,Build,Cook,Filter,Radio,Nurse}
-[System.Serializable] public class Heart {
+[System.Serializable] public partial class Heart {
  public int choice,listener;public bool resolved;public float walked,disclosed;
  public int duty,shifts,confidant=-1,goal,stage;
- public float contact,privateAfter,lonely,rested;
+ public float offerAfter;public float contact,privateAfter,lonely,rested;
  public int[] promise=new int[5];
  public int id,partner=-1,practice,lessons,lastTopic=-1,lastJob=-1,watchCount;
  public float hunger,thirst,tired,stress,until,next,lastMeal,shockEnd,griefEnd,alert,seat,started,replyAt;
  public bool errand; public float roamAfter;
  public bool voluntary=true,shared,remembered,watchBonus;
  public string subject="",speech="",answer="",loss="",thought="",souvenir="";
- public float speechEnd;
+ public float speechStart,speechEnd;
  public int[] trust=new int[5];
  public List<string> memory=new List<string>();
  public TaskKind task;
@@ -38,16 +38,18 @@ public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve
   stress=Limit(stress+dt*((night&&s.flaw=="Тревожность"?.085f:0)+(thirst>80||hunger>85?.17f:-.038f)-(task==TaskKind.Rest?.31f:0)));
  }
  public float Pace=>1-(tired>=70?.18f:0)-(thirst>=80?.13f:0)-(hunger>=85?.09f:0);
+ public bool answered;
+ public bool ExchangeComplete(Heart peer,float now)=>answered&&partner==peer.id&&peer.partner==id&&now>=peer.speechEnd&&now>=speechEnd;
  public void Begin(TaskKind job,float time,float duration,int buddy=-1){
-  task=job;started=time;until=time+duration;partner=buddy;lastJob=(int)job;replyAt=0;
+  answered=disclosing=repairTalk=thankTalk=false;task=job;started=time;until=time+duration;partner=buddy;lastJob=(int)job;replyAt=0;
  }
  public void Cancel(float time){
-  task=TaskKind.Free;partner=-1;next=time+2.5f;replyAt=0;until=0;speechEnd=0;
+  answered=disclosing=repairTalk=thankTalk=false;task=TaskKind.Free;partner=-1;next=time+2.5f;replyAt=0;until=0;speechEnd=0;
  }
- public void Say(string s,float now){speech=s;speechEnd=now+3.8f;}
+ public void Say(string s,float now){speech=s;speechStart=now;speechEnd=now+SpeechLayout.Duration(s.Length);}
  public void Teach(Heart pupil,Survivor student){
   Bond(pupil.id,2);pupil.Bond(id,4);pupil.lessons++;
-  if(pupil.lessons%2==0){student.skill=Math.Min(8,student.skill+1);pupil.Log("Профессиональный навык • "+student.skill);}
+  if(pupil.lessons%2==0){student.skill=Math.Min(8,student.skill+1);student.profile.skills[student.profile.background]=student.skill;pupil.Log("Профессиональный навык • "+student.skill);}
  }
  public static string Keepsake(string past){
   if(past.Contains("звонок"))return "Иногда набираю мамин номер. Просто чтобы услышать гудок.";

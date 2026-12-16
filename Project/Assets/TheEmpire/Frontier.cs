@@ -46,7 +46,7 @@ public sealed partial class Road {
   mask=0;selected=-1;page=2;beat.who=-1;Tell(a.s.name+(leave?" покидает группу.":reason));
   if(!LivingAny())End(false,"В группе никого не осталось.");
  }
- bool Available()=>clock>=beat.block&&page==2&&!wheel&&!siege&&clock>=postBattle&&!team.Exists(a=>!a.dead&&(a.mind.partner>=0||a.mind.speechEnd>clock||a.foe!=null));
+ bool Available()=>clock>=beat.block&&page==2&&!wheel&&!siege&&clock>=postBattle&&!ConversationBusy()&&!team.Exists(a=>!a.dead&&a.foe!=null);
  void LockEvent(float duration){beat.block=Mathf.Max(beat.block,clock+duration);}
  bool PulseVisible()=>beat.who>=0&&beat.who<team.Count&&!team[beat.who].dead&&clock<beat.until;
  Rect PulseRect(){var v=ScreenPoint(team[beat.who].pos+Vector3.up*2.35f);return new Rect(v.x-19,v.y-37,38,38);}
@@ -107,7 +107,7 @@ public sealed partial class Road {
  }
  string Concern(Unit a){
   var m=a.mind;var p=a.s.profile;
-  return p.infection>0?"Жар нарастает. Боюсь, что времени осталось мало.":p.despair>15?"Я на пределе. Думаю уйти.":p.sick>clock?"Знобит. Мне бы в тепло.":m.griefEnd>clock?"Опять вспоминаю, кого мы потеряли.":m.thirst>65?"Во рту пересохло.":m.hunger>65?"Когда мы ели в последний раз?":m.tired>60?"На ходу засыпаю.":m.lonely>60?"Побудь со мной хотя бы немного.":wishes[m.goal];
+  return p.infection>0?"Жар нарастает. Боюсь, что времени осталось мало.":p.despair>15?"Я на пределе. Думаю уйти.":p.sick>clock?"Знобит. Мне бы в тепло.":m.InnerVoice!=""?m.InnerVoice:m.thirst>65?"Во рту пересохло.":m.hunger>65?"Когда мы ели в последний раз?":m.tired>60?"На ходу засыпаю.":m.lonely>60?"Побудь со мной хотя бы немного.":wishes[m.goal];
  }
 }
 }
