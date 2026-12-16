@@ -74,7 +74,7 @@ public sealed partial class Road:MonoBehaviour {
   focus=Pos(world.start);zoom=11;tilt=32;yaw=0;Shader.SetGlobalFloat("_Explore",1);Vision();View();
   Tell("Соберите доски для лагеря или идите в северный приют. ПКМ по заражённому — бой.");
  }
- void Tell(string s){note=s;until=clock+5;journal.Insert(0,s);}
+ void Tell(string s){note=s;until=clock+5;journal.Insert(0,s);if(journal.Count>160)journal.RemoveRange(160,journal.Count-160);}
  void Vision(){
   nextFog=clock+.16f;
   for(int i=0;i<N;i++)if(world.fog[i]==2)world.fog[i]=1;

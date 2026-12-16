@@ -69,10 +69,11 @@ public sealed partial class Road {
  }
  float think,chatAfter,postBattle,afterTalk;
  Unit speaking;
+ List<string> speechHistory=new List<string>();
  string lastLine;
  int person,book,scroll,said;
  void BeginLives(){
-  recent.Clear();dice=new System.Random(seed+119);think=chatAfter=postBattle=afterTalk=0;person=book=scroll=said=0;lastLine="";speaking=null;
+  speechHistory.Clear();recent.Clear();dice=new System.Random(seed+119);think=chatAfter=postBattle=afterTalk=0;person=book=scroll=said=0;lastLine="";speaking=null;
   teller=new Narrator();later.Clear();int i=0;
   foreach(var u in team){
    var m=u.mind;m.id=i++;m.goal=(m.id+seed)%5;m.next=1+m.id*.76f;m.tired=dice.Next(14,48);m.hunger=dice.Next(8,32);m.thirst=dice.Next(10,30);
@@ -91,10 +92,22 @@ public sealed partial class Road {
   return false;
  }
  string StateOf(Unit u)=>u.dead?(u.s.profile.gone?"Ушёл":"Нет в живых"):u.hitUntil>clock||u.foe!=null?"В бою":u.Moving?(u.mind.errand?"По делам":u.quiet?"Крадётся":"В пути"):u.mind.State;
+ bool ConversationBusy()=>team.Exists(u=>!u.dead&&(u.mind.partner>=0||u.mind.speechEnd>clock));
+ void RecordLine(Unit a,string line){
+  lastLine=First(a)+"   «"+line+"»";
+  speechHistory.Insert(0,DayTime+"   •   "+lastLine);
+  if(speechHistory.Count>120)speechHistory.RemoveRange(120,speechHistory.Count-120);
+ }
  void Say(Unit a,string line){
-  speaking=a;a.mind.Say(line,clock);lastLine=First(a)+"   «"+line+"»";
-  if(journal.Count>75)journal.RemoveRange(75,journal.Count-75);
-  journal.Insert(0,lastLine);
+  speaking=a;a.mind.Say(line,clock);RecordLine(a,line);
+  var m=a.mind;
+  if(m.partner>=0&&m.partner<team.Count){
+   var partner=team[m.partner].mind;
+   if(partner.partner!=m.id)return;
+   if(m.replyAt>clock)m.replyAt=m.speechEnd+.18f;
+   float end=m.speechEnd+.32f;
+   m.until=Mathf.Max(m.until,end);partner.until=Mathf.Max(partner.until,end);
+  }
  }
  void BreakOff(Unit u){
   var m=u.mind;int j=m.partner;
@@ -230,7 +243,7 @@ public sealed partial class Road {
    }
   }
   Unit mate=null;float best=-999;
-  if(clock>=chatAfter&&clock>=beat.block&&!a.quiet&&!team.Exists(u=>!u.dead&&u.target!=null)){
+  if(clock>=chatAfter&&clock>=beat.block&&!ConversationBusy()&&!a.quiet&&!team.Exists(u=>!u.dead&&u.target!=null)){
    foreach(var b in team)if(Near(a,b,5)&&b.mind.task==K.Free&&b.s.profile.tree<0&&!(b.mind.duty==1&&settlement.plan>0)&&!b.quiet&&!Risk(b)&&b.mind.voluntary){
     float score=dice.Next(15)+(b.mind.griefEnd>clock?25:0)+(m.With(b.mind.id).thanks?8:0)+b.mind.stress*.24f+m.trust[b.mind.id]*.12f-(b.pos-a.pos).magnitude;
     if(score>best){best=score;mate=b;}

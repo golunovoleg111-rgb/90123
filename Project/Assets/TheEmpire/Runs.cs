@@ -23,7 +23,7 @@ public sealed partial class Road {
   public int version,screen,who,guest,voice,actor,place,last,previous;
   public float next,quiet;public int[] used;
   public PersonData[] people;public bool[] done;public string fog;
-  public List<string> log,lines;public Pending[] pending;
+  public List<string> log,lines,conversations;public Pending[] pending;
  }
  int saveBack,confirm=-1;float autoAt;string saveMsg="";
  bool Iron=>db.difficulty[diff].saveOnExitOnly;
@@ -45,7 +45,7 @@ public sealed partial class Road {
    }).ToArray();
    r.pending=later.ConvertAll(e=>new Pending{kind=e.kind,id=team.IndexOf(e.who),due=e.due}).ToArray();
    r.done=world.sites.ConvertAll(s=>s.done).ToArray();r.fog=System.Convert.ToBase64String(world.fog);
-   r.log=journal;r.lines=recent;
+   r.log=journal;r.lines=recent;r.conversations=speechHistory;
    RunFile.Put(FileAt(i),JsonUtility.ToJson(r),i!=4);
    saveMsg="Записано • "+titles[i];if(page==2&&i==0){note=saveMsg;until=clock+2;}return true;
   }catch(System.Exception e){Debug.LogError(e);saveMsg="Не удалось записать игру. Проверьте место на диске.";note=saveMsg;until=clock+6;return false;}
@@ -102,7 +102,7 @@ public sealed partial class Road {
    Unit AtId(int id)=>id<0?null:team[id];
    lead=AtId(r.who);other=AtId(r.guest);speaking=AtId(r.voice);witness=AtId(r.actor);
    encounter=r.place<0?null:world.sites[r.place];
-   journal=r.log;recent=r.lines;later.Clear();
+   journal=r.log;recent=r.lines;speechHistory=r.conversations??new List<string>();later.Clear();
    foreach(var e in r.pending)later.Add(new Echo{due=e.due,kind=e.kind,who=AtId(e.id)});
    dice=new System.Random(seed+(int)(clock*100));teller=new Narrator{last=r.last,previous=r.previous,next=r.next,quiet=r.quiet};
    teller.used.UnionWith(r.used);

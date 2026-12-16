@@ -33,7 +33,7 @@ public sealed partial class Road {
   foreach(var a in team)if(!a.dead){
    bool solo=drag&&InBox(a)||selected==team.IndexOf(a)||(mask&(1<<team.IndexOf(a)))!=0;
    if(solo||hovered==team.IndexOf(a)||selected<0&&(a.Moving||marked>clock))Halo(a.pos,solo?gold:new Color(.6f,.87f,.82f,.43f),.81f);
-   if(hovered==team.IndexOf(a)&&!wheel){
+   if(hovered==team.IndexOf(a)&&!wheel&&!IsTalking(a)){
     var p=ScreenPoint(a.pos+Vector3.up*(2.15f-a.mind.seat*.69f));
     Panel(p.x-100,p.y-36,200,30,ink);L(p.x-100,p.y-36,200,30,First(a)+"  /  "+StateOf(a),14,paper,true);
     Panel(p.x-99,p.y-6,198*a.energy/100,2,mint);

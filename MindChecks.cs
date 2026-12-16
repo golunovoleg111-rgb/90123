@@ -2,9 +2,35 @@ using TheEmpire;
 using System;
 using System.Collections.Generic;
 public static class MindChecks{
+ static void CheckSpeech(){
+  var seen=new HashSet<int>();
+  foreach(string past in Identity.stories){
+   int idx=PersonalStory.Find(past);var h=PersonalStory.All[idx];
+   Require(past.Contains(h.clue)&&seen.Add(idx),"unmatched story "+past);
+   var lines=new HashSet<string>{h.opening,h.Answer(1),h.Answer(2),h.milestone,h.Recall(1),h.Recall(2)};
+   Require(lines.Count==6&&!lines.Contains(""),"duplicate story beat");
+  }
+  Require(seen.Count==7,"missing stories");
+  var zones=new SpeechLayout.Box[]{new SpeechLayout.Box(180,6,896,76),new SpeechLayout.Box(1078,16,185,229),new SpeechLayout.Box(205,620,870,75),new SpeechLayout.Box(644,300,46,54)};
+  int placed=0,probes=0;
+  foreach(int w in new[]{36,90,278})
+  for(int x=0;x<=1280;x+=16)for(int y=0;y<=720;y+=12){
+   probes++;
+   if(!SpeechLayout.Place(x,y,w,w==36?21:w==90?32:70,zones,zones.Length,out var b))continue;
+   Require(b.x>=6&&b.x+w<=1274&&b.y>=6&&b.y+b.h<y&&x>=b.x+12&&x<=b.x+w-12,"stray bubble");
+   foreach(var zone in zones)Require(!zone.Hits(b),"HUD overlap");
+   placed++;
+  }
+  Require(placed>probes/2&&!SpeechLayout.Place(-1,500,90,32,zones,0,out _),"placement");
+  var heart=new Heart();heart.Say("Да.",3);
+  Require(heart.speechStart==3&&heart.speechEnd==5.4f,"short speech");
+  heart.Say(new string('а',112),0);
+  Require(heart.speechEnd==6.6f,"long speech");
+  Console.WriteLine("OK 14 story branches, speech timing, "+placed+" safe placements in "+probes+" probes");
+ }
  static void Require(bool b,string tag){if(!b)throw new Exception(tag);}
  public static void Run(){
- CheckRelationships();CheckSearch();
+ CheckSpeech();CheckRelationships();CheckSearch();
  var rng=new Random(27);
  var variants=new HashSet<string>();
  for(int i=0;i<35000;i++){

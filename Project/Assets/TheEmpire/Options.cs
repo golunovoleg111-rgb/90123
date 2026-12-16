@@ -12,6 +12,7 @@ public sealed partial class Road {
  bool Down(int i)=>Input.GetKeyDown(keys[i]);
  int Axis(int a,int b)=>(Input.GetKey(keys[a])?1:0)-(Input.GetKey(keys[b])?1:0);
  void Settings(){
+  speechMode=Mathf.Clamp(PlayerPrefs.GetInt("teSpeechMode",0),0,2);
   defaults=(KeyCode[])keys.Clone();
   for(int i=0;i<keys.Length;i++)keys[i]=(KeyCode)PlayerPrefs.GetInt("te2key"+i,(int)keys[i]);
   for(int j=0;j<keys.Length;j++)if(keys[j]==KeyCode.F6||keys[j]==KeyCode.F7||keys[j]==KeyCode.F8){keys=(KeyCode[])defaults.Clone();break;}
@@ -19,6 +20,7 @@ public sealed partial class Road {
   Apply();
  }
  void Apply(){
+  PlayerPrefs.SetInt("teSpeechMode",speechMode);
   for(int i=0;i<keys.Length;i++)PlayerPrefs.SetInt("te2key"+i,(int)keys[i]);
   for(int i=0;i<options.Length;i++)PlayerPrefs.SetInt("te2v"+i,options[i]);PlayerPrefs.Save();
   int w=1280+320*options[0];
@@ -39,6 +41,8 @@ public sealed partial class Road {
     L(x,y,245,48,labels[i],18,paper);
     if(B(x+245,y,230,48,vals[i][options[i]]+"   ›"))options[i]=(options[i]+1)%vals[i].Length;
    }
+   if(B(888,527,252,42,"Речь · "+speechModes[speechMode]+"  ›"))speechMode=(speechMode+1)%3;
+   L(138,571,997,36,"Фоновые реплики можно перечитать в журнале отряда во вкладке «Разговоры».",16,mint);
    if(B(138,527,236,42,"Экономный"))options=new[]{0,0,1,0,0,0,0,0,0,1,1,2};
    if(B(388,527,236,42,"Сбалансированный"))options=new[]{1,0,2,1,1,1,1,1,1,1,1,2};
    if(B(638,527,236,42,"Детальный"))options=new[]{2,1,3,2,2,2,1,2,2,1,1,2};
@@ -57,6 +61,7 @@ public sealed partial class Road {
   if(B(868,615,272,44,"Применить",true)){bind=-1;Apply();page=back;}
  }
  void Reload(){
+  speechMode=Mathf.Clamp(PlayerPrefs.GetInt("teSpeechMode",0),0,2);
   for(int i=0;i<keys.Length;i++)keys[i]=(KeyCode)PlayerPrefs.GetInt("te2key"+i,(int)keys[i]);
   for(int j=0;j<keys.Length;j++)if(keys[j]==KeyCode.F6||keys[j]==KeyCode.F7||keys[j]==KeyCode.F8){keys=(KeyCode[])defaults.Clone();break;}
   for(int i=0;i<options.Length;i++)options[i]=PlayerPrefs.GetInt("te2v"+i,options[i]);

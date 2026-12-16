@@ -12,7 +12,7 @@ public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve
  public bool errand; public float roamAfter;
  public bool voluntary=true,shared,remembered,watchBonus;
  public string subject="",speech="",answer="",loss="",thought="",souvenir="";
- public float speechEnd;
+ public float speechStart,speechEnd;
  public int[] trust=new int[5];
  public List<string> memory=new List<string>();
  public TaskKind task;
@@ -44,7 +44,7 @@ public enum TaskKind {Free,Talk,Listen,Rest,Watch,Pack,Repair,Teach,Learn,Grieve
  public void Cancel(float time){
   disclosing=repairTalk=thankTalk=false;task=TaskKind.Free;partner=-1;next=time+2.5f;replyAt=0;until=0;speechEnd=0;
  }
- public void Say(string s,float now){speech=s;speechEnd=now+3.8f;}
+ public void Say(string s,float now){speech=s;speechStart=now;speechEnd=now+SpeechLayout.Duration(s.Length);}
  public void Teach(Heart pupil,Survivor student){
   Bond(pupil.id,2);pupil.Bond(id,4);pupil.lessons++;
   if(pupil.lessons%2==0){student.skill=Math.Min(8,student.skill+1);student.profile.skills[student.profile.background]=student.skill;pupil.Log("Профессиональный навык • "+student.skill);}

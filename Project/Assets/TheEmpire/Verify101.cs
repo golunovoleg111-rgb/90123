@@ -25,7 +25,9 @@ public sealed partial class Road {
    Must(crowd[3]==team[3]&&crowd[5].s==null&&Living()==5,"entity order");
    beat.Start(1,clock,0,dice);string name=team[3].s.name;float delay=beat.thought;
    team[0].mind.With(2).kept=7;mob[0].trace.profile=2;mob[0].trace.Remember(42,0);
-   Must(WriteRun(1),"save");med=0;beat.thought=0;page=3;LoadRun(1);
+   RecordLine(team[0],"Проверка реплики.");
+   Must(WriteRun(1),"save");speechHistory.Clear();med=0;beat.thought=0;page=3;LoadRun(1);
+   Must(speechHistory.Count>0&&speechHistory[0].Contains("Проверка реплики."),"dialogue history");
    Must(page==2&&count==5&&team[3].s.name==name&&med==9&&beat.thought==delay&&level==1,"restore");
    Must(team[0].mind.With(2).kept==7&&mob[0].trace.expires==14&&mob[0].trace.last==42,"social and pursuit memory");
    focus=active.pos+new Vector3(100,0,100);zoom=100;View();

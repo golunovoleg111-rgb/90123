@@ -46,7 +46,7 @@ public sealed partial class Road {
   mask=0;selected=-1;page=2;beat.who=-1;Tell(a.s.name+(leave?" покидает группу.":reason));
   if(!LivingAny())End(false,"В группе никого не осталось.");
  }
- bool Available()=>clock>=beat.block&&page==2&&!wheel&&!siege&&clock>=postBattle&&!team.Exists(a=>!a.dead&&(a.mind.partner>=0||a.mind.speechEnd>clock||a.foe!=null));
+ bool Available()=>clock>=beat.block&&page==2&&!wheel&&!siege&&clock>=postBattle&&!ConversationBusy()&&!team.Exists(a=>!a.dead&&a.foe!=null);
  void LockEvent(float duration){beat.block=Mathf.Max(beat.block,clock+duration);}
  bool PulseVisible()=>beat.who>=0&&beat.who<team.Count&&!team[beat.who].dead&&clock<beat.until;
  Rect PulseRect(){var v=ScreenPoint(team[beat.who].pos+Vector3.up*2.35f);return new Rect(v.x-19,v.y-37,38,38);}
